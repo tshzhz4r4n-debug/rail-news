@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Rail News</title>
+<meta name="claude:search" content="鉄道・バス・航空・物流など交通業界のニュースをスマートフォンで読むための個人用ニュースリーダー。一覧からニュースを選ぶとAI要約と元記事リンクが表示される。ネイビーと白を基調にしたシンプルなデザイン。現在はサンプルニュースを表示。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--navy:#14284b;--bg:#eef0f4;--card:#fff;--text:#1b2433;--sub:#667085;--line:#e1e5ec;--chip:#e6ebf5;--chipt:#14284b;--accent:#1f4a8f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#0b1a35;--bg:#0e1522;--card:#17202f;--text:#e8ecf3;--sub:#9aa5b8;--line:#26324a;--chip:#222f47;--chipt:#cfd9ee;--accent:#7fa8e8;color-scheme:dark}}
+:root[data-theme="dark"]{--navy:#0b1a35;--bg:#0e1522;--card:#17202f;--text:#e8ecf3;--sub:#9aa5b8;--line:#26324a;--chip:#222f47;--chipt:#cfd9ee;--accent:#7fa8e8;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--navy);color:#fff;height:52px;display:flex;align-items:center;padding:0 16px}
+header h1{margin:0;font-size:19px;letter-spacing:.04em;font-weight:700}
+header .back{background:none;border:0;color:#fff;font-size:16px;padding:10px 12px 10px 0;margin-left:-4px;min-height:44px;cursor:pointer;font-family:inherit}
+.wrap{max-width:640px;margin:0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--chip);color:var(--chipt);font:inherit;font-size:13px;padding:7px 14px;border-radius:999px;min-height:34px;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff}
+.list{padding:0 12px 24px;display:flex;flex-direction:column;gap:10px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:inherit;color:inherit;cursor:pointer}
+.card:active{background:var(--chip)}
+.cat{display:inline-block;font-size:11px;font-weight:600;color:var(--accent);background:var(--chip);padding:2px 9px;border-radius:999px}
+.card h2{font-size:16px;line-height:1.45;margin:8px 0 6px}
+.meta{font-size:12px;color:var(--sub)}
+.sum{font-size:13.5px;color:var(--sub);margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.detail{padding:16px}
+.detail h2{font-size:21px;line-height:1.45;margin:10px 0}
+.ai{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;padding:14px 16px;margin:18px 0}
+.ai b{display:block;font-size:12px;color:var(--accent);margin-bottom:6px}
+.ai p{margin:0;font-size:15.5px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer;margin-top:12px}
+.btn.pri{background:var(--navy);color:#fff;border:0}
+.btn.sec{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.note{font-size:11.5px;color:var(--sub);text-align:center;padding:4px 16px 28px}
+.empty{text-align:center;color:var(--sub);padding:40px 0}
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<main class="wrap" id="app"></main>
+<script>
+/* ===== データ層 =====
+   いまはサンプル配列を返す。Supabase接続時は下の2関数の中身だけを差し替える。
+   想定テーブル: news(id, title, source, published_at, category, summary, url)
+   例) const { data } = await supabase.from('news').select('*').order('published_at',{ascending:false}); */
+const CATEGORIES = ['鉄道','バス','航空','道路・物流','政策・制度','経営・財務','技術・設備'];
+const SAMPLE_NEWS = [
+ {id:'n10',title:'地方鉄道の運賃改定、利用者負担と維持費のバランスが焦点に',source:'交通ニュース(サンプル)',published_at:'2026-12-14T08:30:00+09:00',category:'鉄道',summary:'地方鉄道各社で運賃改定の検討が広がっている。人件費や電力費の上昇を背景に、利用者負担の増加と路線維持の両立が課題となっている。自治体との支援枠組みの議論も進む見通し。',url:'https://example.com/news/n10'},
+ {id:'n09',title:'都市間バス、深夜帯の増便で訪日客需要を取り込み',source:'モビリティ通信(サンプル)',published_at:'2026-12-14T07:10:00+09:00',category:'バス',summary:'高速バス事業者が深夜早朝帯の増便を発表した。空港と都市部を結ぶ路線を中心に、訪日客や出張需要の取り込みを狙う。運転手確保が引き続き課題となる。',url:'https://example.com/news/n09'},
+ {id:'n08',title:'国内線の座席供給、冬ダイヤは前年を上回る水準に',source:'航空ビジネス(サンプル)',published_at:'2026-12-13T18:45:00+09:00',category:'航空',summary:'冬ダイヤの国内線座席供給量が前年同期を上回る見通しとなった。地方路線の復便が進む一方、機材と整備人員の制約が運航計画に影響している。',url:'https://example.com/news/n08'},
+ {id:'n07',title:'物流の2024年問題から2年、中継輸送の導入が拡大',source:'物流タイムズ(サンプル)',published_at:'2026-12-13T12:00:00+09:00',category:'道路・物流',summary:'長距離輸送でドライバーの拠点交代を行う中継輸送の導入が広がっている。拠点整備のコストや荷主との調整が普及のカギとされる。',url:'https://example.com/news/n07'},
+ {id:'n06',title:'交通DXに向けた補助制度、来年度予算案で拡充の方向',source:'政策ウォッチ(サンプル)',published_at:'2026-12-12T17:20:00+09:00',category:'政策・制度',summary:'キャッシュレス決済や運行データ活用など、交通分野のデジタル化を支援する補助制度が来年度に拡充される方向で調整されている。中小事業者の利用しやすさが論点。',url:'https://example.com/news/n06'},
+ {id:'n05',title:'鉄道各社の中間決算、インバウンド回復で増収基調',source:'経済交通レポート(サンプル)',published_at:'2026-12-12T09:00:00+09:00',category:'経営・財務',summary:'鉄道各社の中間決算では、訪日客の増加や不動産事業の堅調さを背景に増収基調が目立った。一方、エネルギーコストと設備投資負担は引き続き重い。',url:'https://example.com/news/n05'},
+ {id:'n04',title:'ホームドア整備、費用を抑える軽量型の実証が始まる',source:'レールテック(サンプル)',published_at:'2026-12-11T15:40:00+09:00',category:'技術・設備',summary:'従来型より軽量で低コストなホームドアの実証試験が始まった。駅の構造を大きく改修せずに設置できる点が特徴で、中小規模の駅への展開が期待される。',url:'https://example.com/news/n04'},
+ {id:'n03',title:'新型車両の導入計画を公表、省エネ性能と車内空間を改善',source:'交通ニュース(サンプル)',published_at:'2026-12-11T10:15:00+09:00',category:'鉄道',summary:'通勤路線向けの新型車両の導入計画が公表された。省エネ性能の向上に加え、フリースペースの拡大など車内環境の改善を図る。順次置き換えを進める予定。',url:'https://example.com/news/n03'},
+ {id:'n02',title:'空港のグランドハンドリング人材、採用強化の動き広がる',source:'航空ビジネス(サンプル)',published_at:'2026-12-10T19:00:00+09:00',category:'航空',summary:'空港の地上業務を担う人材の確保に向け、各社が待遇改善や共同採用の取り組みを強めている。繁忙期の遅延リスクを減らす狙いがある。',url:'https://example.com/news/n02'},
+ {id:'n01',title:'路線バスの運行データ公開、事業者間で標準化の議論',source:'モビリティ通信(サンプル)',published_at:'2026-12-10T11:30:00+09:00',category:'技術・設備',summary:'路線バスの時刻や位置情報などのオープンデータについて、事業者間で形式を標準化する議論が進んでいる。乗換案内との連携強化が見込まれる。',url:'https://example.com/news/n01'}
+];
+const Repo = {
+  async fetchNews(){ return [...SAMPLE_NEWS].sort((a,b)=>new Date(b.published_at)-new Date(a.published_at)); },
+  async fetchNewsById(id){ return SAMPLE_NEWS.find(n=>n.id===id)||null; }
+};
+
+/* ===== 表示 ===== */
+const $app=document.getElementById('app'), $hd=document.getElementById('hd');
+let all=[], cat='すべて';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(iso){const d=new Date(iso),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());}
+
+function renderList(){
+  $hd.innerHTML='<h1>Rail News</h1>';
+  const items=cat==='すべて'?all:all.filter(n=>n.category===cat);
+  $app.innerHTML='<div class="chips">'+['すべて',...CATEGORIES].map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-c="'+c+'">'+c+'</button>').join('')+'</div>'
+   +'<div class="list">'+(items.length?items.map(n=>'<button class="card" data-id="'+n.id+'"><span class="cat">'+esc(n.category)+'</span><h2>'+esc(n.title)+'</h2><div class="meta">'+esc(n.source)+' ・ '+fmt(n.published_at)+'</div><p class="sum">'+esc(n.summary)+'</p></button>').join(''):'<div class="empty">該当するニュースはありません</div>')+'</div>'
+   +'<p class="note">表示中はサンプルニュースです</p>';
+}
+async function renderDetail(id){
+  $hd.innerHTML='<button class="back" id="bk">‹ 一覧</button>';
+  const n=await Repo.fetchNewsById(id);
+  if(!n){$app.innerHTML='<div class="empty">ニュースが見つかりません</div><div class="detail"><button class="btn pri" id="bk2">一覧に戻る</button></div>';return;}
+  $app.innerHTML='<article class="detail"><span class="cat">'+esc(n.category)+'</span><h2>'+esc(n.title)+'</h2><div class="meta">'+esc(n.source)+' ・ '+fmt(n.published_at)+'</div>'
+   +'<div class="ai"><b>AIによる概要</b><p>'+esc(n.summary)+'</p></div>'
+   +'<a class="btn pri" href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">元記事を開く</a>'
+   +'<button class="btn sec" id="bk2">一覧に戻る</button></article>';
+}
+function route(){
+  const id=location.hash.slice(1);
+  if(id){renderDetail(id);window.scrollTo(0,0);}
+  else{renderList();}
+}
+function toList(){ if(location.hash){history.length>1?history.back():(location.hash='');} }
+document.addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(c){cat=c.dataset.c;renderList();return;}
+  const k=e.target.closest('.card'); if(k){location.hash=k.dataset.id;return;}
+  if(e.target.closest('#bk,#bk2')){ if(history.length>1) history.back(); else location.hash=''; }
+});
+window.addEventListener('hashchange',route);
+Repo.fetchNews().then(d=>{all=d;route();});
+</script>
+</body>
+</html>
